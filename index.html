@@ -1,0 +1,1964 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestión de Memoria — Guía de Estudio</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: #1f2d45;
+    --accent: #00d4ff;
+    --accent2: #ff6b35;
+    --accent3: #7c3aed;
+    --accent4: #10b981;
+    --text: #e2e8f0;
+    --text-muted: #64748b;
+    --text-dim: #94a3b8;
+    --yellow: #fbbf24;
+    --red: #ef4444;
+    --pink: #ec4899;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Outfit', sans-serif;
+    font-size: 16px;
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--accent3); border-radius: 3px; }
+
+  /* ── GRID BG ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── SIDEBAR NAV ── */
+  .sidebar {
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    width: 260px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    z-index: 100;
+    overflow-y: auto;
+    padding: 24px 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sidebar-logo {
+    padding: 0 24px 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+
+  .sidebar-logo .chip {
+    display: inline-block;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 2px 8px;
+    border-radius: 20px;
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
+  }
+
+  .sidebar-logo h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.2;
+  }
+
+  .sidebar-logo h1 span { color: var(--accent); }
+
+  .nav-section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--text-muted);
+    padding: 16px 24px 8px;
+    text-transform: uppercase;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 24px;
+    color: var(--text-dim);
+    text-decoration: none;
+    font-size: 13.5px;
+    font-weight: 400;
+    transition: all 0.2s;
+    border-left: 2px solid transparent;
+    cursor: pointer;
+  }
+
+  .nav-item:hover, .nav-item.active {
+    color: var(--accent);
+    border-left-color: var(--accent);
+    background: rgba(0,212,255,0.05);
+  }
+
+  .nav-item .nav-icon {
+    font-size: 14px;
+    width: 18px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  /* ── MAIN ── */
+  .main {
+    margin-left: 260px;
+    min-height: 100vh;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    padding: 80px 60px 60px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(135deg, rgba(0,212,255,0.05) 0%, transparent 60%);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::after {
+    content: 'MEM';
+    position: absolute;
+    right: 60px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: 'Syne', sans-serif;
+    font-size: 160px;
+    font-weight: 800;
+    color: rgba(0,212,255,0.04);
+    letter-spacing: -8px;
+    pointer-events: none;
+  }
+
+  .hero-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    opacity: 0;
+    animation: fadeUp 0.6s ease forwards 0.1s;
+  }
+
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(32px, 4vw, 56px);
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 20px;
+    opacity: 0;
+    animation: fadeUp 0.6s ease forwards 0.2s;
+  }
+
+  .hero h1 .hl { color: var(--accent); }
+  .hero h1 .hl2 { color: var(--accent2); }
+
+  .hero p {
+    font-size: 16px;
+    color: var(--text-dim);
+    max-width: 560px;
+    margin-bottom: 32px;
+    opacity: 0;
+    animation: fadeUp 0.6s ease forwards 0.3s;
+  }
+
+  .hero-stats {
+    display: flex;
+    gap: 32px;
+    opacity: 0;
+    animation: fadeUp 0.6s ease forwards 0.4s;
+  }
+
+  .hero-stat {
+    text-align: left;
+  }
+
+  .hero-stat .num {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .hero-stat .label {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  /* ── CONTENT AREA ── */
+  .content {
+    padding: 60px;
+  }
+
+  /* ── SECTION ── */
+  .section {
+    margin-bottom: 80px;
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+
+  .section.visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .section-number {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent3);
+    background: rgba(124,58,237,0.1);
+    border: 1px solid rgba(124,58,237,0.3);
+    padding: 4px 10px;
+    border-radius: 4px;
+    letter-spacing: 0.1em;
+    flex-shrink: 0;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  /* ── CARDS GRID ── */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 20px;
+    margin-bottom: 32px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+
+  .card:hover {
+    border-color: var(--accent3);
+    transform: translateY(-2px);
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  .card.blue::before { background: var(--accent); }
+  .card.orange::before { background: var(--accent2); }
+  .card.purple::before { background: var(--accent3); }
+  .card.green::before { background: var(--accent4); }
+  .card.yellow::before { background: var(--yellow); }
+  .card.pink::before { background: var(--pink); }
+
+  .card-icon {
+    font-size: 28px;
+    margin-bottom: 12px;
+    display: block;
+  }
+
+  .card h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    color: var(--text);
+  }
+
+  .card p {
+    font-size: 14px;
+    color: var(--text-dim);
+    line-height: 1.6;
+  }
+
+  /* ── CONCEPT BOX ── */
+  .concept-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px 32px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .concept-box.highlight {
+    border-color: var(--accent);
+    background: rgba(0,212,255,0.03);
+  }
+
+  .concept-box h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .concept-box p {
+    color: var(--text-dim);
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  /* ── COMPARISON TABLE ── */
+  .table-wrap {
+    overflow-x: auto;
+    margin-bottom: 24px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+
+  thead {
+    background: var(--surface2);
+  }
+
+  thead th {
+    padding: 14px 18px;
+    text-align: left;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+
+  tbody tr:last-child { border-bottom: none; }
+
+  tbody tr:hover { background: rgba(255,255,255,0.02); }
+
+  tbody td {
+    padding: 13px 18px;
+    color: var(--text-dim);
+    vertical-align: top;
+    line-height: 1.5;
+  }
+
+  tbody td:first-child {
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+  }
+
+  .badge.good { background: rgba(16,185,129,0.15); color: var(--accent4); }
+  .badge.bad { background: rgba(239,68,68,0.15); color: var(--red); }
+  .badge.mid { background: rgba(251,191,36,0.15); color: var(--yellow); }
+
+  /* ── ALGO CARDS ── */
+  .algo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .algo-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    transition: all 0.2s;
+  }
+
+  .algo-card:hover { border-color: var(--accent2); }
+
+  .algo-card .algo-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--accent2);
+    margin-bottom: 8px;
+  }
+
+  .algo-card .algo-rank {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .algo-card .algo-rank span {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .star { color: var(--yellow); font-size: 13px; }
+
+  .algo-card p {
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+
+  /* ── FLOW DIAGRAM ── */
+  .flow {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin: 24px 0;
+    flex-wrap: wrap;
+    row-gap: 12px;
+  }
+
+  .flow-step {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 18px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+    text-align: center;
+    min-width: 120px;
+    transition: border-color 0.2s;
+  }
+
+  .flow-step:hover { border-color: var(--accent); }
+
+  .flow-step .step-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: var(--text-muted);
+    display: block;
+    margin-bottom: 4px;
+    letter-spacing: 0.1em;
+  }
+
+  .flow-arrow {
+    color: var(--accent3);
+    font-size: 20px;
+    padding: 0 8px;
+    flex-shrink: 0;
+  }
+
+  /* ── CALLOUT ── */
+  .callout {
+    border-left: 3px solid var(--accent2);
+    background: rgba(255,107,53,0.06);
+    padding: 16px 20px;
+    border-radius: 0 8px 8px 0;
+    margin: 20px 0;
+    font-size: 14px;
+    color: var(--text-dim);
+  }
+
+  .callout strong {
+    color: var(--accent2);
+    font-weight: 600;
+    display: block;
+    margin-bottom: 6px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .callout.tip {
+    border-left-color: var(--accent4);
+    background: rgba(16,185,129,0.06);
+  }
+
+  .callout.tip strong { color: var(--accent4); }
+
+  .callout.info {
+    border-left-color: var(--accent);
+    background: rgba(0,212,255,0.06);
+  }
+
+  .callout.info strong { color: var(--accent); }
+
+  /* ── TERM LIST ── */
+  .term-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+  }
+
+  .term-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 18px;
+    transition: border-color 0.2s;
+  }
+
+  .term-item:hover { border-color: var(--accent3); }
+
+  .term-item .term {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .term-item .def {
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+
+  /* ── QUIZ ── */
+  .quiz-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 16px;
+  }
+
+  .quiz-question {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 16px;
+  }
+
+  .quiz-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .quiz-option {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 14px;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: left;
+    font-family: 'Outfit', sans-serif;
+  }
+
+  .quiz-option:hover { border-color: var(--accent3); color: var(--text); }
+
+  .quiz-option.correct {
+    border-color: var(--accent4);
+    background: rgba(16,185,129,0.1);
+    color: var(--accent4);
+  }
+
+  .quiz-option.wrong {
+    border-color: var(--red);
+    background: rgba(239,68,68,0.1);
+    color: var(--red);
+  }
+
+  .quiz-explain {
+    display: none;
+    margin-top: 14px;
+    padding: 12px 16px;
+    background: rgba(0,212,255,0.06);
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--text-dim);
+    border-left: 2px solid var(--accent);
+  }
+
+  .quiz-explain.show { display: block; }
+
+  /* ── PROGRESS BAR ── */
+  .progress-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 40px;
+  }
+
+  .progress-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+    letter-spacing: 0.05em;
+  }
+
+  .progress-items {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .progress-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .progress-item .plabel {
+    font-size: 13px;
+    color: var(--text-dim);
+    min-width: 180px;
+  }
+
+  .progress-bar-wrap {
+    flex: 1;
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--accent3), var(--accent));
+    transform-origin: left;
+    animation: barGrow 1.2s ease forwards;
+    transform: scaleX(0);
+  }
+
+  @keyframes barGrow {
+    to { transform: scaleX(1); }
+  }
+
+  .progress-pct {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    min-width: 36px;
+    text-align: right;
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* ── CODE INLINE ── */
+  code {
+    font-family: 'Space Mono', monospace;
+    background: rgba(124,58,237,0.15);
+    color: var(--accent3);
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 13px;
+  }
+
+  /* ── DIVIDER ── */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 40px 0;
+  }
+
+  /* ── FORMULA ── */
+  .formula {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    color: var(--yellow);
+    margin: 16px 0;
+    overflow-x: auto;
+  }
+
+  /* ── HAMBURGER BUTTON (mobile only) ── */
+  .hamburger {
+    display: none;
+    position: fixed;
+    top: 14px;
+    left: 16px;
+    z-index: 300;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    width: 44px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 5px;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .hamburger span {
+    display: block;
+    width: 20px;
+    height: 2px;
+    background: var(--text);
+    border-radius: 2px;
+    transition: all 0.3s;
+  }
+
+  .hamburger.open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+  .hamburger.open span:nth-child(2) { opacity: 0; }
+  .hamburger.open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+  /* ── OVERLAY ── */
+  .sidebar-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 99;
+    backdrop-filter: blur(2px);
+  }
+
+  .sidebar-overlay.show { display: block; }
+
+  /* ── BOTTOM NAV (mobile) ── */
+  .bottom-nav {
+    display: none;
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    z-index: 200;
+    padding: 8px 0 env(safe-area-inset-bottom, 8px);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .bottom-nav::-webkit-scrollbar { display: none; }
+
+  .bottom-nav-inner {
+    display: flex;
+    gap: 0;
+    min-width: max-content;
+    padding: 0 8px;
+  }
+
+  .bottom-nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 6px 14px;
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 10px;
+    font-family: 'Outfit', sans-serif;
+    border-radius: 8px;
+    transition: all 0.2s;
+    min-width: 60px;
+    white-space: nowrap;
+  }
+
+  .bottom-nav-item .bni-icon { font-size: 18px; line-height: 1; }
+  .bottom-nav-item.active { color: var(--accent); background: rgba(0,212,255,0.08); }
+
+  /* ── RESPONSIVE 900px ── */
+  @media (max-width: 900px) {
+    .sidebar { width: 220px; }
+    .main { margin-left: 220px; }
+    .hero { padding: 48px 32px 40px; }
+    .content { padding: 40px 32px; }
+    .card-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  }
+
+  /* ── RESPONSIVE 640px (tablet pequeño / móvil grande) ── */
+  @media (max-width: 640px) {
+    /* Sidebar: se convierte en drawer deslizante */
+    .sidebar {
+      transform: translateX(-100%);
+      transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
+      width: 280px;
+      z-index: 200;
+      box-shadow: 4px 0 24px rgba(0,0,0,0.5);
+    }
+
+    .sidebar.mobile-open {
+      transform: translateX(0);
+    }
+
+    .hamburger { display: flex; }
+    .bottom-nav { display: block; }
+
+    .main {
+      margin-left: 0;
+      padding-bottom: 80px; /* space for bottom nav */
+    }
+
+    /* Hero adaptado */
+    .hero {
+      padding: 72px 20px 36px; /* top padding for hamburger */
+    }
+
+    .hero::after { display: none; }
+
+    .hero h1 { font-size: 28px; }
+
+    .hero-stats {
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .hero-stat .num { font-size: 22px; }
+
+    /* Content */
+    .content { padding: 28px 16px; }
+
+    /* Sección header más compacta */
+    .section-header { flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+    .section-title { font-size: 20px; }
+
+    /* Cards: una sola columna en móvil */
+    .card-grid { grid-template-columns: 1fr; gap: 14px; }
+    .algo-grid { grid-template-columns: 1fr; gap: 12px; }
+    .term-grid { grid-template-columns: 1fr; gap: 10px; }
+
+    /* Tabla: scroll horizontal */
+    .table-wrap { border-radius: 8px; }
+    table { min-width: 520px; }
+    thead th { padding: 11px 14px; font-size: 10px; }
+    tbody td { padding: 10px 14px; font-size: 13px; }
+
+    /* Flow: wrap vertical */
+    .flow { flex-direction: column; align-items: flex-start; gap: 6px; }
+    .flow-arrow { transform: rotate(90deg); padding: 2px 0; }
+    .flow-step { min-width: unset; width: 100%; text-align: left; }
+
+    /* Concept boxes */
+    .concept-box { padding: 20px; }
+    .concept-box h3 { font-size: 16px; }
+
+    /* Quiz */
+    .quiz-card { padding: 20px 16px; }
+    .quiz-question { font-size: 15px; }
+    .quiz-option { font-size: 13px; padding: 11px 14px; }
+
+    /* Progress section */
+    .progress-item { flex-wrap: wrap; gap: 6px; }
+    .progress-item .plabel { min-width: unset; width: 100%; font-size: 12px; }
+    .progress-bar-wrap { flex: 1; min-width: 120px; }
+
+    /* Formula scroll */
+    .formula { font-size: 12px; padding: 12px 14px; }
+
+    /* Callout */
+    .callout { padding: 14px 16px; font-size: 13px; }
+
+    /* Card content */
+    .card { padding: 18px; }
+    .card h3 { font-size: 15px; }
+    .card p { font-size: 13px; }
+  }
+
+  /* ── RESPONSIVE 400px (teléfonos pequeños) ── */
+  @media (max-width: 400px) {
+    .hero { padding: 68px 14px 28px; }
+    .content { padding: 20px 14px; }
+    .hero h1 { font-size: 24px; }
+    .hero-stats { gap: 12px; }
+    .hero-stat .num { font-size: 20px; }
+    .quiz-card { padding: 16px 12px; }
+    .concept-box { padding: 16px 14px; }
+  }
+
+  /* ── TOP PROGRESS ── */
+  #top-progress {
+    position: fixed;
+    top: 0; left: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent3), var(--accent));
+    z-index: 999;
+    transition: width 0.1s;
+    width: 0%;
+  }
+</style>
+</head>
+<body>
+
+<div id="top-progress"></div>
+
+<!-- HAMBURGER -->
+<button class="hamburger" id="hamburger" aria-label="Abrir menú">
+  <span></span><span></span><span></span>
+</button>
+
+<!-- OVERLAY -->
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+<!-- SIDEBAR -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <span class="chip">OS · CAP 7-8</span>
+    <h1>Gestión de<br><span>Memoria</span></h1>
+  </div>
+
+  <span class="nav-section-label">Capítulo 7</span>
+  <a class="nav-item" href="#requisitos">
+    <span class="nav-icon">📋</span> Requisitos
+  </a>
+  <a class="nav-item" href="#particiones">
+    <span class="nav-icon">📦</span> Particionamiento
+  </a>
+  <a class="nav-item" href="#paginacion">
+    <span class="nav-icon">📄</span> Paginación Simple
+  </a>
+  <a class="nav-item" href="#segmentacion">
+    <span class="nav-icon">✂️</span> Segmentación
+  </a>
+
+  <span class="nav-section-label">Capítulo 8</span>
+  <a class="nav-item" href="#memoria-virtual">
+    <span class="nav-icon">🌐</span> Memoria Virtual
+  </a>
+  <a class="nav-item" href="#tlb">
+    <span class="nav-icon">⚡</span> TLB
+  </a>
+  <a class="nav-item" href="#politicas">
+    <span class="nav-icon">⚙️</span> Políticas del SO
+  </a>
+  <a class="nav-item" href="#reemplazo">
+    <span class="nav-icon">🔄</span> Algoritmos Reemplazo
+  </a>
+  <a class="nav-item" href="#working-set">
+    <span class="nav-icon">🎯</span> Working Set
+  </a>
+  <a class="nav-item" href="#so-reales">
+    <span class="nav-icon">🖥️</span> Unix/Linux/Windows
+  </a>
+  <a class="nav-item" href="#terminos">
+    <span class="nav-icon">📚</span> Términos Clave
+  </a>
+  <a class="nav-item" href="#quiz">
+    <span class="nav-icon">🧠</span> Quiz
+  </a>
+</nav>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- HERO -->
+  <div class="hero">
+    <p class="hero-tag">Operating Systems Internals · 9th Ed · Caps. 7 & 8</p>
+    <h1>Gestión de <span class="hl">Memoria</span><br>& <span class="hl2">Memoria Virtual</span></h1>
+    <p>Guía de estudio interactiva con los conceptos más importantes, tablas comparativas, algoritmos y quiz de repaso.</p>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="num">5</div>
+        <div class="label">Requisitos base</div>
+      </div>
+      <div class="hero-stat">
+        <div class="num">6</div>
+        <div class="label">Técnicas de partición</div>
+      </div>
+      <div class="hero-stat">
+        <div class="num">4</div>
+        <div class="label">Algoritmos reemplazo</div>
+      </div>
+      <div class="hero-stat">
+        <div class="num">6</div>
+        <div class="label">Políticas del SO</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- MAPA CONCEPTUAL / PROGRESO -->
+    <div class="progress-section">
+      <div class="progress-title">📊 PESO CONCEPTUAL — qué tan importante es cada tema</div>
+      <div class="progress-items">
+        <div class="progress-item">
+          <span class="plabel">Memoria Virtual + TLB</span>
+          <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:95%"></div></div>
+          <span class="progress-pct">95%</span>
+        </div>
+        <div class="progress-item">
+          <span class="plabel">Algoritmos de Reemplazo</span>
+          <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:90%;animation-delay:0.1s"></div></div>
+          <span class="progress-pct">90%</span>
+        </div>
+        <div class="progress-item">
+          <span class="plabel">Paginación (simple & virtual)</span>
+          <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:85%;animation-delay:0.2s"></div></div>
+          <span class="progress-pct">85%</span>
+        </div>
+        <div class="progress-item">
+          <span class="plabel">Working Set & PFF</span>
+          <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:80%;animation-delay:0.3s"></div></div>
+          <span class="progress-pct">80%</span>
+        </div>
+        <div class="progress-item">
+          <span class="plabel">Particionamiento (fijo/dinámico)</span>
+          <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:70%;animation-delay:0.4s"></div></div>
+          <span class="progress-pct">70%</span>
+        </div>
+        <div class="progress-item">
+          <span class="plabel">Segmentación</span>
+          <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:65%;animation-delay:0.5s"></div></div>
+          <span class="progress-pct">65%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECCIÓN 1: REQUISITOS -->
+    <section class="section" id="requisitos">
+      <div class="section-header">
+        <span class="section-number">CAP 7.1</span>
+        <h2 class="section-title">Requisitos de la Gestión de Memoria</h2>
+      </div>
+
+      <div class="card-grid">
+        <div class="card blue">
+          <span class="card-icon">🔀</span>
+          <h3>Reubicación (Relocation)</h3>
+          <p>Un proceso puede moverse en memoria durante su vida. Las referencias deben traducirse a direcciones físicas reales en tiempo de ejecución.</p>
+        </div>
+        <div class="card orange">
+          <span class="card-icon">🛡️</span>
+          <h3>Protección</h3>
+          <p>Cada proceso debe estar aislado de los demás. La verificación debe hacerse en <strong>hardware</strong>, no software (el SO no puede anticipar todas las referencias).</p>
+        </div>
+        <div class="card purple">
+          <span class="card-icon">🤝</span>
+          <h3>Compartición (Sharing)</h3>
+          <p>Varios procesos pueden acceder a la misma región de memoria (ej: código compartido). Requiere control sin comprometer la protección.</p>
+        </div>
+        <div class="card green">
+          <span class="card-icon">🧱</span>
+          <h3>Organización Lógica</h3>
+          <p>Los programas se organizan en módulos. Cada módulo puede tener diferentes permisos (solo lectura, solo ejecución). <strong>Segmentación</strong> lo facilita.</p>
+        </div>
+        <div class="card yellow">
+          <span class="card-icon">💾</span>
+          <h3>Organización Física</h3>
+          <p>Hay dos niveles: memoria principal (rápida, volátil) y memoria secundaria (lenta, persistente). El SO gestiona el flujo entre ellas — eso <em>es</em> la gestión de memoria.</p>
+        </div>
+      </div>
+
+      <div class="concept-box">
+        <h3>🔑 Tipos de Direcciones</h3>
+        <p><strong style="color:var(--accent)">Dirección Lógica</strong> — Referencia independiente de la ubicación real en memoria.<br>
+        <strong style="color:var(--accent2)">Dirección Relativa</strong> — Dirección expresada relativa a un punto conocido (ej: inicio del programa).<br>
+        <strong style="color:var(--accent4)">Dirección Física (Absoluta)</strong> — Ubicación real en la memoria principal.</p>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 2: PARTICIONAMIENTO -->
+    <section class="section" id="particiones">
+      <div class="section-header">
+        <span class="section-number">CAP 7.2</span>
+        <h2 class="section-title">Particionamiento de Memoria</h2>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Técnica</th>
+              <th>Descripción</th>
+              <th>Ventaja</th>
+              <th>Desventaja</th>
+              <th>Fragmentación</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Partición Fija Igual</td>
+              <td>Memoria dividida en bloques iguales</td>
+              <td>Simple</td>
+              <td>Desperdicio si proceso es pequeño</td>
+              <td><span class="badge bad">Interna</span></td>
+            </tr>
+            <tr>
+              <td>Partición Fija Desigual</td>
+              <td>Bloques de tamaños distintos predefinidos</td>
+              <td>Más flexible</td>
+              <td>Número fijo de procesos activos</td>
+              <td><span class="badge mid">Interna (menor)</span></td>
+            </tr>
+            <tr>
+              <td>Partición Dinámica</td>
+              <td>Bloques creados a medida de cada proceso</td>
+              <td>Sin fragmentación interna</td>
+              <td>Requiere compactación</td>
+              <td><span class="badge bad">Externa</span></td>
+            </tr>
+            <tr>
+              <td>Buddy System</td>
+              <td>Bloques de potencias de 2, se fusionan cuando quedan libres</td>
+              <td>Balance entre fijo/dinámico</td>
+              <td>Overhead de fusión/división</td>
+              <td><span class="badge mid">Interna (pequeña)</span></td>
+            </tr>
+            <tr>
+              <td>Paginación Simple</td>
+              <td>Frames iguales en memoria, páginas iguales en proceso</td>
+              <td>Sin fragmentación externa</td>
+              <td>Pequeña fragmentación interna (última pág.)</td>
+              <td><span class="badge good">Solo interna mínima</span></td>
+            </tr>
+            <tr>
+              <td>Segmentación Simple</td>
+              <td>Proceso dividido en segmentos variables</td>
+              <td>Sin fragmentación interna</td>
+              <td>Fragmentación externa</td>
+              <td><span class="badge bad">Externa</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <strong>⚠️ Fragmentación Interna vs Externa</strong>
+        <strong>Interna:</strong> espacio desperdiciado <em>dentro</em> de una partición (el proceso no la llena completamente).<br>
+        <strong>Externa:</strong> hay suficiente memoria total libre, pero está <em>dispersa</em> y no puede usarse para un proceso grande.
+      </div>
+
+      <div class="concept-box">
+        <h3>📍 Algoritmos de Colocación (Partición Dinámica)</h3>
+        <div class="algo-grid" style="margin-top:12px">
+          <div class="algo-card">
+            <div class="algo-name">First-Fit</div>
+            <div class="algo-rank">
+              <span class="star">★★★★★</span><span>Mejor rendimiento general</span>
+            </div>
+            <p>Asigna el <strong>primer</strong> bloque libre suficientemente grande. Rápido y generalmente el mejor.</p>
+          </div>
+          <div class="algo-card">
+            <div class="algo-name">Best-Fit</div>
+            <div class="algo-rank">
+              <span class="star">★★☆☆☆</span><span>Peor a largo plazo</span>
+            </div>
+            <p>Asigna el bloque <strong>más pequeño</strong> que cabe. Genera fragmentos muy pequeños → compactación frecuente.</p>
+          </div>
+          <div class="algo-card">
+            <div class="algo-name">Next-Fit</div>
+            <div class="algo-rank">
+              <span class="star">★★★☆☆</span><span>Ligeramente peor que First</span>
+            </div>
+            <p>Como First-Fit pero empieza desde la <strong>última colocación</strong>. Fragmenta el bloque grande al final.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 3: PAGINACIÓN -->
+    <section class="section" id="paginacion">
+      <div class="section-header">
+        <span class="section-number">CAP 7.3</span>
+        <h2 class="section-title">Paginación Simple</h2>
+      </div>
+
+      <div class="concept-box highlight">
+        <h3>💡 Concepto Central</h3>
+        <p>La memoria principal se divide en <strong>frames</strong> (marcos) de tamaño fijo. El proceso se divide en <strong>páginas</strong> del mismo tamaño. Las páginas se cargan en cualquier frame disponible — no tienen que ser contiguos.</p>
+      </div>
+
+      <div class="callout info">
+        <strong>📐 Traducción de Dirección</strong>
+        Una dirección lógica = <code>número de página</code> + <code>offset</code><br>
+        El SO mantiene una <strong>tabla de páginas</strong> por proceso: mapea página → frame.<br>
+        Dirección física = <code>número de frame</code> + <code>offset</code> (el offset no cambia)
+      </div>
+
+      <div class="formula">
+        Dirección lógica (16 bits, página=1KB): 0000010111011110<br>
+        → Página = 000001 (1) | Offset = 0111011110 (478)<br>
+        → Si página 1 está en frame 6: Física = 000110 + 0111011110
+      </div>
+
+      <div class="card-grid">
+        <div class="card green">
+          <span class="card-icon">✅</span>
+          <h3>Ventajas</h3>
+          <p>Sin fragmentación externa. Proceso no necesita ser contiguo en memoria. Más fácil de gestionar que partición dinámica.</p>
+        </div>
+        <div class="card orange">
+          <span class="card-icon">⚠️</span>
+          <h3>Desventajas</h3>
+          <p>Pequeña fragmentación interna en la última página. Overhead de la tabla de páginas (puede ser grande para espacios de direcciones enormes).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 4: SEGMENTACIÓN -->
+    <section class="section" id="segmentacion">
+      <div class="section-header">
+        <span class="section-number">CAP 7.4</span>
+        <h2 class="section-title">Segmentación</h2>
+      </div>
+
+      <div class="concept-box">
+        <h3>✂️ ¿Qué es la Segmentación?</h3>
+        <p>El programa se divide en <strong>segmentos de tamaño variable</strong> (código, datos, pila, etc.). Cada segmento tiene sentido para el programador. Dirección lógica = <code>número de segmento</code> + <code>offset</code>. El SO mantiene una <strong>tabla de segmentos</strong>: base + longitud por segmento.</p>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Característica</th><th>Paginación</th><th>Segmentación</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Tamaño de bloques</td><td>Fijo (igual para todos)</td><td>Variable (según el segmento)</td></tr>
+            <tr><td>Visible al programador</td><td><span class="badge bad">No</span></td><td><span class="badge good">Sí</span></td></tr>
+            <tr><td>Frag. Interna</td><td><span class="badge mid">Sí (última página)</span></td><td><span class="badge good">No</span></td></tr>
+            <tr><td>Frag. Externa</td><td><span class="badge good">No</span></td><td><span class="badge bad">Sí</span></td></tr>
+            <tr><td>Protección/Compartición</td><td>Posible pero difícil</td><td>Natural y fácil</td></tr>
+            <tr><td>Soporte estructuras crecientes</td><td>Complicado</td><td><span class="badge good">Muy fácil</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- SECCIÓN 5: MEMORIA VIRTUAL -->
+    <section class="section" id="memoria-virtual">
+      <div class="section-header">
+        <span class="section-number">CAP 8.1</span>
+        <h2 class="section-title">Memoria Virtual</h2>
+      </div>
+
+      <div class="concept-box highlight">
+        <h3>🌐 El Gran Salto</h3>
+        <p>Con memoria virtual, <strong>no es necesario tener todas las páginas/segmentos de un proceso en memoria RAM</strong> para ejecutarlo. Solo se necesita la pieza que contiene la siguiente instrucción y los datos actuales. El resto puede estar en disco y se trae cuando se necesita (<em>page fault</em>).</p>
+      </div>
+
+      <div class="card-grid">
+        <div class="card blue">
+          <span class="card-icon">🚀</span>
+          <h3>Beneficio 1: Más Procesos en RAM</h3>
+          <p>Al cargar solo partes de cada proceso, caben más procesos simultáneos en memoria → mayor utilización del procesador.</p>
+        </div>
+        <div class="card purple">
+          <span class="card-icon">♾️</span>
+          <h3>Beneficio 2: Proceso > RAM</h3>
+          <p>Un proceso puede ser más grande que toda la memoria RAM disponible. El SO y hardware gestionan automáticamente qué páginas cargar.</p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>⚡ Principio de Localidad — La clave que hace funcionar la memoria virtual</strong>
+        Los programas tienden a referenciar un <strong>pequeño conjunto de páginas</strong> durante un periodo corto. Por eso es eficiente traer solo algunas páginas: en la práctica, pocas fallos de página ocurren una vez estabilizado el proceso.
+      </div>
+
+      <div class="callout info">
+        <strong>💥 Thrashing — El enemigo</strong>
+        Cuando el SO pasa más tiempo intercambiando páginas que ejecutando instrucciones. Ocurre cuando hay demasiados procesos activos y el resident set de cada uno es insuficiente.
+      </div>
+
+      <div class="concept-box">
+        <h3>📋 Estructuras de la Tabla de Páginas Virtual</h3>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:12px">
+          <div class="term-item">
+            <div class="term">Bit P (Present)</div>
+            <div class="def">Indica si la página está actualmente en RAM o en disco.</div>
+          </div>
+          <div class="term-item">
+            <div class="term">Bit M (Modified)</div>
+            <div class="def">La página fue modificada desde que se cargó. Hay que escribirla a disco antes de reemplazarla.</div>
+          </div>
+          <div class="term-item">
+            <div class="term">Número de Frame</div>
+            <div class="def">Frame en RAM donde reside la página (si P=1).</div>
+          </div>
+          <div class="term-item">
+            <div class="term">Bits de Control</div>
+            <div class="def">Protección, compartición, acceso de lectura/escritura.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="concept-box">
+        <h3>🌳 Tabla de Páginas de 2 Niveles</h3>
+        <p>Para espacios de 32-bit (4GB), una sola tabla necesitaría millones de entradas. Con 2 niveles: <strong>Directorio de Páginas</strong> (siempre en RAM) → apunta a <strong>Tablas de Páginas</strong> (pueden estar en VM). Solo la parte relevante está en RAM.</p>
+        <div class="flow" style="margin-top:16px">
+          <div class="flow-step"><span class="step-label">10 bits</span>Índice Dir.</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step"><span class="step-label">10 bits</span>Índice Tabla</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step"><span class="step-label">12 bits</span>Offset</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step"><span class="step-label">Resultado</span>Dir. Física</div>
+        </div>
+      </div>
+
+      <div class="concept-box">
+        <h3>🔃 Tabla de Páginas Invertida</h3>
+        <p>En lugar de una entrada por página virtual, hay <strong>una entrada por frame físico</strong>. Tamaño fijo sin importar el número de procesos. Usa hashing para buscar. Usada en PowerPC, IA-64. Desventaja: búsqueda más lenta sin TLB.</p>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 6: TLB -->
+    <section class="section" id="tlb">
+      <div class="section-header">
+        <span class="section-number">CAP 8.1</span>
+        <h2 class="section-title">Translation Lookaside Buffer (TLB)</h2>
+      </div>
+
+      <div class="concept-box highlight">
+        <h3>⚡ ¿Por qué existe el TLB?</h3>
+        <p>Sin TLB, cada referencia a memoria virtual = <strong>2 accesos a RAM</strong> (uno para la tabla de páginas, uno para el dato). El TLB es una <strong>caché de alta velocidad</strong> para entradas de la tabla de páginas más usadas → reduce el costo a ~1 acceso en la mayoría de casos.</p>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Situación</th><th>Qué pasa</th><th>Costo</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>TLB Hit</td>
+              <td>La entrada de la tabla de páginas está en el TLB → dirección física directa</td>
+              <td><span class="badge good">~1 acceso</span></td>
+            </tr>
+            <tr>
+              <td>TLB Miss (página en RAM)</td>
+              <td>Busca en tabla de páginas en RAM, actualiza TLB</td>
+              <td><span class="badge mid">~2 accesos</span></td>
+            </tr>
+            <tr>
+              <td>TLB Miss + Page Fault</td>
+              <td>Página no está en RAM → trae del disco → actualiza tabla → actualiza TLB</td>
+              <td><span class="badge bad">Muy costoso</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout tip">
+        <strong>💡 Dato clave para el examen</strong>
+        Hit ratio típico del TLB: 80-99%. Con hit ratio de 80% y TLB=120ns, RAM=600ns:<br>
+        EMAT = 0.80 × (120+600) + 0.20 × (120+600+600) = <strong>744 ns</strong> aprox.
+      </div>
+
+      <div class="formula">
+        EMAT = h × (t_TLB + t_MEM) + (1-h) × (t_TLB + 2×t_MEM)<br>
+        donde h = hit ratio, t_TLB = latencia TLB, t_MEM = latencia RAM
+      </div>
+
+      <div class="concept-box">
+        <h3>🗺️ Mapeo Asociativo vs Directo</h3>
+        <p>El TLB usa <strong>mapeo asociativo</strong>: se comparan simultáneamente todas las entradas del TLB con el número de página buscado (hardware paralelo). Es más caro que el indexado directo pero necesario porque el TLB tiene pocas entradas y no puede indexarse por número de página directamente.</p>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 7: POLÍTICAS -->
+    <section class="section" id="politicas">
+      <div class="section-header">
+        <span class="section-number">CAP 8.2</span>
+        <h2 class="section-title">Políticas del Sistema Operativo</h2>
+      </div>
+
+      <div class="card-grid">
+        <div class="card blue">
+          <span class="card-icon">📥</span>
+          <h3>Fetch Policy (Carga)</h3>
+          <p><strong>Demand Paging:</strong> se carga una página solo cuando se referencia.<br><strong>Prepaging:</strong> se cargan páginas adicionales anticipando su uso (aprovecha la localidad).</p>
+        </div>
+        <div class="card orange">
+          <span class="card-icon">📍</span>
+          <h3>Placement Policy (Colocación)</h3>
+          <p>En paginación: irrelevante (cualquier frame es igual de eficiente). En segmentación pura: importante (best-fit, first-fit, etc.).</p>
+        </div>
+        <div class="card purple">
+          <span class="card-icon">🔄</span>
+          <h3>Replacement Policy (Reemplazo)</h3>
+          <p>¿Qué página sacar cuando la RAM está llena? Ver sección de algoritmos. Objetivo: sacar la que menos se usará en el futuro.</p>
+        </div>
+        <div class="card green">
+          <span class="card-icon">📊</span>
+          <h3>Resident Set Management</h3>
+          <p><strong>Fijo:</strong> número de frames por proceso constante.<br><strong>Variable:</strong> se ajusta dinámicamente según el comportamiento del proceso.</p>
+        </div>
+        <div class="card yellow">
+          <span class="card-icon">🧹</span>
+          <h3>Cleaning Policy (Limpieza)</h3>
+          <p><strong>Demand Cleaning:</strong> se escribe a disco al reemplazar.<br><strong>Precleaning:</strong> se escriben páginas modificadas antes de que sean necesitadas (en lotes).</p>
+        </div>
+        <div class="card pink">
+          <span class="card-icon">⚖️</span>
+          <h3>Load Control (Control de Carga)</h3>
+          <p>¿Cuántos procesos activos en RAM simultáneamente? Muy pocos → CPU ociosa. Demasiados → thrashing.</p>
+        </div>
+      </div>
+
+      <div class="callout info">
+        <strong>🔒 Frame Locking (Bloqueo de Frames)</strong>
+        El kernel del SO, buffers de I/O y áreas críticas se bloquean en memoria (no pueden ser reemplazadas). Cada frame tiene un <em>lock bit</em>.
+      </div>
+    </section>
+
+    <!-- SECCIÓN 8: ALGORITMOS DE REEMPLAZO -->
+    <section class="section" id="reemplazo">
+      <div class="section-header">
+        <span class="section-number">CAP 8.2</span>
+        <h2 class="section-title">Algoritmos de Reemplazo de Páginas</h2>
+      </div>
+
+      <div class="algo-grid">
+        <div class="algo-card">
+          <div class="algo-name">OPT (Óptimo)</div>
+          <div class="algo-rank"><span class="star">★★★★★</span><span>Benchmark teórico</span></div>
+          <p>Reemplaza la página que <strong>tardará más en ser referenciada</strong>. Imposible de implementar (requiere conocer el futuro). Sirve como referencia para comparar.</p>
+        </div>
+        <div class="algo-card">
+          <div class="algo-name">LRU</div>
+          <div class="algo-rank"><span class="star">★★★★☆</span><span>Casi tan bueno como OPT</span></div>
+          <p>Reemplaza la página <strong>menos recientemente usada</strong>. Aprovecha localidad. Difícil de implementar eficientemente (requiere timestamps o pila).</p>
+        </div>
+        <div class="algo-card">
+          <div class="algo-name">FIFO</div>
+          <div class="algo-rank"><span class="star">★★☆☆☆</span><span>Simple, peor rendimiento</span></div>
+          <p>Reemplaza la página <strong>más antigua en memoria</strong> (buffer circular). Simple de implementar pero ignora la frecuencia de uso.</p>
+        </div>
+        <div class="algo-card">
+          <div class="algo-name">Clock (Reloj)</div>
+          <div class="algo-rank"><span class="star">★★★★☆</span><span>Aproximación práctica de LRU</span></div>
+          <p>Buffer circular con un <strong>use bit</strong>. Al buscar reemplazo: si use=1, pone a 0 y avanza; si use=0, reemplaza. El más usado en la práctica.</p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>📊 Comparación de Fallos de Página (experimento FORTRAN)</strong>
+        Con pocos frames: FIFO produce ≥2x más fallos que OPT. LRU y Clock son muy similares. Con muchos frames, todos convergen.
+      </div>
+
+      <div class="concept-box">
+        <h3>🕐 Clock Mejorado (2 bits: use + modify)</h3>
+        <p>Prioridad de reemplazo (de más deseable a menos):</p>
+        <div style="display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin-top:12px;font-size:14px">
+          <span style="color:var(--accent4);font-family:'Space Mono',monospace">u=0, m=0</span><span style="color:var(--text-dim)">No usada, no modificada → <strong>Primera opción</strong> (ideal)</span>
+          <span style="color:var(--yellow);font-family:'Space Mono',monospace">u=1, m=0</span><span style="color:var(--text-dim)">Usada, no modificada → Segunda opción</span>
+          <span style="color:var(--accent2);font-family:'Space Mono',monospace">u=0, m=1</span><span style="color:var(--text-dim)">No usada, modificada → Tercera (hay que escribir a disco)</span>
+          <span style="color:var(--red);font-family:'Space Mono',monospace">u=1, m=1</span><span style="color:var(--text-dim)">Usada y modificada → <strong>Última opción</strong></span>
+        </div>
+      </div>
+
+      <div class="concept-box">
+        <h3>📦 Page Buffering</h3>
+        <p>En lugar de descartar la página reemplazada, se guarda en una <strong>lista de páginas libres</strong> (no modificadas) o <strong>lista modificada</strong>. Si se vuelve a referenciar antes de ser sobreescrita, se recupera sin acceso a disco. Las páginas modificadas se escriben en <em>lotes</em>. Implementado en VAX VMS y Mach.</p>
+      </div>
+
+      <div class="concept-box">
+        <h3>🌍 Scope: Local vs Global</h3>
+        <p><strong style="color:var(--accent)">Local:</strong> el reemplazo busca entre las páginas del proceso que causó el fallo. Más predecible.<br>
+        <strong style="color:var(--accent2)">Global:</strong> el reemplazo busca entre todas las páginas no bloqueadas de cualquier proceso. Más simple, más eficiente en sistemas reales.</p>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 9: WORKING SET -->
+    <section class="section" id="working-set">
+      <div class="section-header">
+        <span class="section-number">CAP 8.2</span>
+        <h2 class="section-title">Working Set & Gestión del Resident Set</h2>
+      </div>
+
+      <div class="concept-box highlight">
+        <h3>🎯 Working Set W(t, Δ)</h3>
+        <p>Conjunto de páginas referenciadas por un proceso en las últimas <strong>Δ unidades de tiempo virtual</strong>. Es la cantidad mínima de frames que el proceso necesita para funcionar sin exceso de fallos de página.<br><br>
+        <code>1 ≤ |W(t, Δ)| ≤ min(Δ, N)</code> donde N = total de páginas del proceso.</p>
+      </div>
+
+      <div class="callout tip">
+        <strong>💡 Estrategia del Working Set</strong>
+        1. Monitorear el working set de cada proceso.<br>
+        2. Remover del resident set las páginas que NO están en el working set (política LRU implícita).<br>
+        3. Un proceso solo puede ejecutar si su working set está en RAM.
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Estrategia</th><th>Resident Set</th><th>Scope</th><th>Descripción</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Fijo, Local</td>
+              <td>Número fijo de frames</td>
+              <td>Local</td>
+              <td>Simple pero inflexible. Riesgo de thrashing si muy pocos frames.</td>
+            </tr>
+            <tr>
+              <td>Variable, Global</td>
+              <td>Crece/decrece según fallos</td>
+              <td>Global</td>
+              <td>Más fácil de implementar. Proceso con fallo toma frame de cualquier proceso.</td>
+            </tr>
+            <tr>
+              <td>Variable, Local</td>
+              <td>Ajuste basado en comportamiento</td>
+              <td>Local</td>
+              <td>Más sofisticado. Base del Working Set y PFF.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="concept-box">
+        <h3>📉 PFF — Page Fault Frequency</h3>
+        <p>Algoritmo práctico que aproxima el Working Set monitoreando la <strong>tasa de fallos de página</strong>:<br>
+        • Si la tasa es <em>baja</em> (debajo del umbral mínimo) → reducir resident set.<br>
+        • Si la tasa es <em>alta</em> (sobre el umbral máximo) → aumentar resident set.<br>
+        Más simple de implementar que el working set exacto.</p>
+      </div>
+
+      <div class="concept-box">
+        <h3>🌡️ VSWS — Variable-Interval Sampled Working Set</h3>
+        <p>Mejora del PFF para manejar transiciones entre localidades. Usa tres parámetros: <code>M</code> (mínimo intervalo), <code>L</code> (máximo intervalo), <code>Q</code> (fallos permitidos entre muestras). Aumenta frecuencia de muestreo cuando el fallo de páginas es alto → remueve páginas antiguas más rápido.</p>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 10: SO REALES -->
+    <section class="section" id="so-reales">
+      <div class="section-header">
+        <span class="section-number">CAP 8.3-8.6</span>
+        <h2 class="section-title">Implementaciones Reales</h2>
+      </div>
+
+      <div class="card-grid">
+        <div class="card blue">
+          <span class="card-icon">🐧</span>
+          <h3>Linux — Page Replacement</h3>
+          <p>Desde Linux 2.6.28: algoritmo <strong>Split LRU</strong> con dos listas (activa/inactiva) y dos flags: <code>PG_active</code> y <code>PG_referenced</code>. Se necesitan 2 accesos en diferentes scans para pasar a la lista activa. Daemon <code>kswapd</code> ejecuta en segundo plano.</p>
+        </div>
+        <div class="card purple">
+          <span class="card-icon">🐧</span>
+          <h3>Linux — Asignación de Páginas</h3>
+          <p>Usa el algoritmo <strong>Buddy System</strong> para páginas físicas. Para objetos pequeños del kernel: <strong>SLAB allocator</strong> (cache-friendly), <strong>SLUB</strong> (simple, menos instrucciones), <strong>SLOB</strong> (mínimo uso de memoria).</p>
+        </div>
+        <div class="card orange">
+          <span class="card-icon">🪟</span>
+          <h3>Windows — Gestión</h3>
+          <p>Estrategia: <strong>Variable Allocation, Local Scope</strong>. Cada proceso tiene un working set. Con RAM abundante: deja crecer los resident sets. Con RAM escasa: recorta páginas no recientes. Swapfile.sys para Store Apps + Pagefile.sys.</p>
+        </div>
+        <div class="card green">
+          <span class="card-icon">☀️</span>
+          <h3>UNIX SVR4/Solaris</h3>
+          <p>Algoritmo: <strong>Two-Handed Clock</strong>. <em>Fronthand</em> pone reference bits a 0. <em>Backhand</em> (más atrás) reemplaza páginas con bit=0. El gap entre manos y la velocidad de escaneo se ajustan según la memoria libre disponible.</p>
+        </div>
+        <div class="card yellow">
+          <span class="card-icon">🤖</span>
+          <h3>Android</h3>
+          <p>Extensiones especiales sobre Linux: <strong>ASHMem</strong> (memoria compartida anónima vía file descriptors), <strong>ION</strong> (pools de memoria para GPU/cámara), <strong>Low Memory Killer</strong> (sin swap en flash → mata apps que consumen más).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 11: TÉRMINOS -->
+    <section class="section" id="terminos">
+      <div class="section-header">
+        <span class="section-number">REFERENCIA</span>
+        <h2 class="section-title">Glosario de Términos Clave</h2>
+      </div>
+
+      <div class="term-grid">
+        <div class="term-item">
+          <div class="term">Frame / Marco</div>
+          <div class="def">Bloque de tamaño fijo en la memoria RAM física donde se carga una página.</div>
+        </div>
+        <div class="term-item">
+          <div class="term">Página (Page)</div>
+          <div class="def">Bloque de tamaño fijo en el espacio de direcciones virtual del proceso.</div>
+        </div>
+        <div class="term-item">
+          <div class="term">Segmento</div>
+          <div class="def">Bloque de tamaño variable que corresponde a una unidad lógica del programa (código, datos, pila).</div>
+        </div>
+        <div class="term-item">
+          <div class="term">Dirección Virtual</div>
+          <div class="def">Dirección generada por el proceso. Se traduce a dirección física en tiempo de ejecución.</div>
+        </div>
+        <div class="term-item">
+          <div class="term">Dirección Física (Real)</div>
+          <div class="def">Dirección real en la RAM. El proceso no la ve directamente.</div>
+        </div>
+        <div class="term-item">
+          <div class="term">Page Fault</div>
+          <div class="def">Interrupción cuando una página referenciada no está en RAM. El SO la trae de disco.</div>
+        </div>
+        <div class="term-item">
+          <div class="term">TLB</div>
+          <div class="def">Translation Lookaside Buffer: caché de alta velocidad para entradas de la tabla de páginas.</div>
+        </div>
+        <div class="term-item">
+          <div class="term">Resident Set</div>
+          <div class="def">Conjunto de páginas de un proceso que actualmente están en RAM.</div>
+        </div>
+        <div class="term-item">
+          <div class="term">Working Set</div>
+          <div class="def">Páginas referenciadas por un proceso en las últimas Δ unidades de tiempo. Estimación del resident set óptimo.</div>
+        </div>
+        <div class="term-item">
+          <div class="term">Thrashing</div>
+          <div class="def">El SO pasa más tiempo intercambiando páginas que ejecutando procesos. Colapso del rendimiento.</div>
+        </div>
+        <div class="term-item">
+          <div class="term">Compactación</div>
+          <div class="def">Mover procesos en memoria para unir todos los huecos libres en uno. Costoso en tiempo.</div>
+        </div>
+        <div class="term-item">
+          <div class="term">Frag. Interna</div>
+          <div class="def">Espacio desperdiciado dentro de una partición/frame asignada porque el proceso no la ocupa completamente.</div>
+        </div>
+        <div class="term-item">
+          <div class="term">Frag. Externa</div>
+          <div class="def">Hay suficiente memoria total libre pero dispersa en huecos no contiguos para un proceso.</div>
+        </div>
+        <div class="term-item">
+          <div class="term">Buddy System</div>
+          <div class="def">Esquema de asignación con bloques de potencias de 2. Los bloques libres contiguos se fusionan (coalesce).</div>
+        </div>
+        <div class="term-item">
+          <div class="term">Demand Paging</div>
+          <div class="def">Política de fetch donde una página se carga a RAM solo cuando es referenciada por primera vez.</div>
+        </div>
+        <div class="term-item">
+          <div class="term">Prepaging</div>
+          <div class="def">Cargar páginas adicionales anticipando su uso, aprovechando la localidad y la eficiencia del disco.</div>
+        </div>
+        <div class="term-item">
+          <div class="term">Localidad</div>
+          <div class="def">Principio que dice que los programas tienden a referenciar un conjunto pequeño de páginas en un periodo corto.</div>
+        </div>
+        <div class="term-item">
+          <div class="term">SLAB Allocator</div>
+          <div class="def">Mecanismo de Linux para asignar objetos pequeños del kernel dentro de páginas ya asignadas.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 12: QUIZ -->
+    <section class="section" id="quiz">
+      <div class="section-header">
+        <span class="section-number">REPASO</span>
+        <h2 class="section-title">Quiz de Autoevaluación</h2>
+      </div>
+
+      <div id="quiz-container"></div>
+
+      <div style="margin-top:24px;display:flex;gap:12px;flex-wrap:wrap">
+        <button onclick="resetQuiz()" style="background:var(--surface2);border:1px solid var(--border);color:var(--text-dim);padding:10px 20px;border-radius:8px;cursor:pointer;font-family:'Outfit',sans-serif;font-size:14px;transition:all 0.2s" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">🔄 Reiniciar Quiz</button>
+        <div id="quiz-score" style="padding:10px 20px;font-family:'Space Mono',monospace;font-size:13px;color:var(--text-muted)"></div>
+      </div>
+    </section>
+
+  </div><!-- /content -->
+</main>
+
+<!-- BOTTOM NAV (mobile) -->
+<nav class="bottom-nav" id="bottom-nav">
+  <div class="bottom-nav-inner">
+    <a class="bottom-nav-item" href="#requisitos"><span class="bni-icon">📋</span>Requisitos</a>
+    <a class="bottom-nav-item" href="#particiones"><span class="bni-icon">📦</span>Partición</a>
+    <a class="bottom-nav-item" href="#paginacion"><span class="bni-icon">📄</span>Paginac.</a>
+    <a class="bottom-nav-item" href="#segmentacion"><span class="bni-icon">✂️</span>Segment.</a>
+    <a class="bottom-nav-item" href="#memoria-virtual"><span class="bni-icon">🌐</span>Mem. Virt.</a>
+    <a class="bottom-nav-item" href="#tlb"><span class="bni-icon">⚡</span>TLB</a>
+    <a class="bottom-nav-item" href="#politicas"><span class="bni-icon">⚙️</span>Políticas</a>
+    <a class="bottom-nav-item" href="#reemplazo"><span class="bni-icon">🔄</span>Reemplazo</a>
+    <a class="bottom-nav-item" href="#working-set"><span class="bni-icon">🎯</span>W. Set</a>
+    <a class="bottom-nav-item" href="#terminos"><span class="bni-icon">📚</span>Glosario</a>
+    <a class="bottom-nav-item" href="#quiz"><span class="bni-icon">🧠</span>Quiz</a>
+  </div>
+</nav>
+
+<script>
+// ── QUIZ DATA ──
+const questions = [
+  {
+    q: "¿Cuál es la PRINCIPAL diferencia entre fragmentación interna y externa?",
+    options: [
+      "La interna ocurre en paginación; la externa en segmentación",
+      "La interna es espacio desperdiciado dentro de una partición asignada; la externa es memoria libre total pero dispersa",
+      "La interna solo afecta al OS; la externa solo a los procesos",
+      "No hay diferencia real, son sinónimos"
+    ],
+    correct: 1,
+    explain: "Fragmentación interna: la partición asignada es más grande que el proceso (ej: un proceso de 3KB en un frame de 4KB desperdicia 1KB). Fragmentación externa: hay suficiente memoria libre total, pero está en huecos separados que no caben el proceso."
+  },
+  {
+    q: "El TLB (Translation Lookaside Buffer) es esencial porque sin él, ¿qué problema surge?",
+    options: [
+      "No se puede usar segmentación",
+      "Cada referencia a memoria virtual requiere 2 accesos a RAM (tabla de páginas + dato), duplicando la latencia",
+      "El sistema operativo no puede proteger procesos entre sí",
+      "Las páginas no pueden cargarse bajo demanda"
+    ],
+    correct: 1,
+    explain: "Sin TLB, para cada dirección virtual hay que: 1) ir a la tabla de páginas en RAM para obtener el frame, 2) ir a la RAM con el frame para obtener el dato. Eso es 2× el tiempo. El TLB cachea las entradas de la tabla de páginas más recientes, llevando la mayoría de referencias a ~1 acceso."
+  },
+  {
+    q: "¿Por qué el algoritmo BEST-FIT en partición dinámica tiende a ser el PEOR en práctica?",
+    options: [
+      "Porque es el más lento de ejecutar",
+      "Porque deja los fragmentos más pequeños, que rápidamente llenan la memoria de huecos inutilizables",
+      "Porque no considera la localidad de los procesos",
+      "Porque requiere compactar antes de cada asignación"
+    ],
+    correct: 1,
+    explain: "Best-Fit asigna el bloque más pequeño que sirve → deja el fragmento más pequeño posible → la memoria se llena de fragmentos diminutos que no sirven para nada. Esto requiere compactación más frecuente que First-Fit o Next-Fit."
+  },
+  {
+    q: "¿Qué es el 'Principio de Localidad' y por qué es crucial para la memoria virtual?",
+    options: [
+      "Los procesos siempre usan la memoria contigua a su dirección base",
+      "Los programas tienden a referenciar un conjunto pequeño de páginas durante un período corto, haciendo eficiente cargar solo partes del proceso",
+      "El SO siempre carga los procesos en la memoria más cercana al procesador",
+      "Cada proceso debe ejecutarse en la misma partición siempre"
+    ],
+    correct: 1,
+    explain: "El principio de localidad dice que en cualquier instante, el proceso usa solo una pequeña porción de sus páginas (localidad temporal: referencia páginas usadas recientemente; localidad espacial: referencia páginas cercanas). Esto hace viable la memoria virtual: cargar pocas páginas funciona porque el proceso no salta aleatoriamente por todo su espacio de direcciones."
+  },
+  {
+    q: "En el algoritmo CLOCK de reemplazo de páginas, ¿qué pasa cuando el puntero encuentra una página con use bit = 1?",
+    options: [
+      "Reemplaza esa página inmediatamente",
+      "Pone el use bit a 0 y avanza al siguiente frame sin reemplazar",
+      "Bloquea esa página permanentemente",
+      "Genera un page fault para esa página"
+    ],
+    correct: 1,
+    explain: "El algoritmo Clock le da 'una segunda oportunidad' a las páginas con use=1: en lugar de reemplazarlas, las marca como use=0 y sigue buscando. Solo reemplaza páginas con use=0 (que no han sido referenciadas desde la última pasada del puntero). Si todos tienen use=1, da una vuelta completa seteando todo a 0 y reemplaza la primera."
+  },
+  {
+    q: "¿Cuál es la diferencia entre el Resident Set y el Working Set?",
+    options: [
+      "Son exactamente lo mismo",
+      "El resident set son las páginas actualmente en RAM; el working set es el conjunto de páginas necesitadas en las últimas Δ referencias (el ideal teórico)",
+      "El working set solo aplica a UNIX; el resident set a Windows",
+      "El resident set es siempre más grande que el working set"
+    ],
+    correct: 1,
+    explain: "Resident Set = páginas del proceso que ACTUALMENTE están en RAM (lo que el SO decidió cargar). Working Set = páginas referenciadas en las últimas Δ unidades de tiempo virtuales (lo que el proceso NECESITA). Idealmente el resident set debe incluir al working set para minimizar fallos de página."
+  },
+  {
+    q: "¿Qué causa el THRASHING y cómo se detecta?",
+    options: [
+      "Demasiados procesos dormidos; se detecta por alta actividad de CPU",
+      "Demasiados procesos activos con resident sets insuficientes; el sistema pasa más tiempo intercambiando páginas que ejecutando instrucciones",
+      "Una sola página muy grande que no cabe en RAM",
+      "Uso excesivo del TLB causando cache misses"
+    ],
+    correct: 1,
+    explain: "Thrashing ocurre cuando el nivel de multiprogramación es tan alto que el resident set promedio de cada proceso es insuficiente (no alcanza su working set). Cada proceso genera fallos de página constantemente. La señal es: alta actividad en el dispositivo de paginación (disco) y utilización del procesador muy baja aunque haya muchos procesos listos."
+  },
+  {
+    q: "En la tabla de páginas de 2 niveles de un sistema de 32 bits con páginas de 4KB, ¿qué se almacena siempre en RAM?",
+    options: [
+      "Toda la tabla de páginas del proceso",
+      "Solo el directorio raíz de páginas (root page table); las tablas de 2do nivel pueden estar en VM",
+      "Ninguna parte de la tabla de páginas",
+      "Solo las entradas de páginas que están en disco"
+    ],
+    correct: 1,
+    explain: "En el esquema de 2 niveles, el directorio raíz (root page table, tamaño de una sola página) SIEMPRE debe estar en RAM para el proceso activo. Las tablas de páginas del segundo nivel (que mapean las páginas reales) pueden estar en memoria virtual (paginadas a disco) y solo se cargan cuando se necesitan."
+  }
+];
+
+let answered = [];
+
+function buildQuiz() {
+  const container = document.getElementById('quiz-container');
+  container.innerHTML = '';
+  answered = new Array(questions.length).fill(null);
+
+  questions.forEach((q, qi) => {
+    const card = document.createElement('div');
+    card.className = 'quiz-card';
+    card.innerHTML = `
+      <div class="quiz-question">
+        <span style="font-family:'Space Mono',monospace;font-size:11px;color:var(--text-muted);display:block;margin-bottom:8px">PREGUNTA ${qi+1} / ${questions.length}</span>
+        ${q.q}
+      </div>
+      <div class="quiz-options">
+        ${q.options.map((opt, oi) => `
+          <button class="quiz-option" onclick="answerQ(${qi}, ${oi})">
+            <span style="font-family:'Space Mono',monospace;color:var(--text-muted);margin-right:10px">${['A','B','C','D'][oi]}.</span>${opt}
+          </button>
+        `).join('')}
+      </div>
+      <div class="quiz-explain" id="explain-${qi}">💡 ${q.explain}</div>
+    `;
+    container.appendChild(card);
+  });
+  updateScore();
+}
+
+function answerQ(qi, oi) {
+  if (answered[qi] !== null) return;
+  answered[qi] = oi;
+
+  const card = document.querySelectorAll('.quiz-card')[qi];
+  const buttons = card.querySelectorAll('.quiz-option');
+
+  buttons.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === questions[qi].correct) {
+      btn.classList.add('correct');
+    } else if (i === oi && oi !== questions[qi].correct) {
+      btn.classList.add('wrong');
+    }
+  });
+
+  document.getElementById(`explain-${qi}`).classList.add('show');
+  updateScore();
+}
+
+function updateScore() {
+  const done = answered.filter(a => a !== null).length;
+  const correct = answered.filter((a, i) => a === questions[i].correct).length;
+  const scoreEl = document.getElementById('quiz-score');
+  if (done === 0) {
+    scoreEl.textContent = '';
+  } else {
+    scoreEl.textContent = `${correct}/${done} correctas`;
+    scoreEl.style.color = correct === done ? 'var(--accent4)' : correct > done/2 ? 'var(--yellow)' : 'var(--red)';
+  }
+}
+
+function resetQuiz() { buildQuiz(); }
+
+buildQuiz();
+
+// ── HAMBURGER MENU ──
+const hamburger = document.getElementById('hamburger');
+const sidebar = document.getElementById('sidebar');
+const overlay = document.getElementById('sidebar-overlay');
+
+function openSidebar() {
+  sidebar.classList.add('mobile-open');
+  hamburger.classList.add('open');
+  overlay.classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeSidebar() {
+  sidebar.classList.remove('mobile-open');
+  hamburger.classList.remove('open');
+  overlay.classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+hamburger.addEventListener('click', () => {
+  sidebar.classList.contains('mobile-open') ? closeSidebar() : openSidebar();
+});
+
+overlay.addEventListener('click', closeSidebar);
+
+// Close sidebar when a nav link is clicked (mobile)
+document.querySelectorAll('.nav-item').forEach(link => {
+  link.addEventListener('click', () => {
+    if (window.innerWidth <= 640) closeSidebar();
+  });
+});
+
+// ── SCROLL PROGRESS ──
+window.addEventListener('scroll', () => {
+  const max = document.body.scrollHeight - window.innerHeight;
+  const pct = (window.scrollY / max) * 100;
+  document.getElementById('top-progress').style.width = pct + '%';
+});
+
+// ── INTERSECTION OBSERVER para secciones ──
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) e.target.classList.add('visible');
+  });
+}, { threshold: 0.08 });
+
+document.querySelectorAll('.section').forEach(s => observer.observe(s));
+
+// ── NAV ACTIVE STATE ──
+const navItems = document.querySelectorAll('.nav-item');
+const bottomNavItems = document.querySelectorAll('.bottom-nav-item');
+const sections = document.querySelectorAll('.section');
+
+const navObserver = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      const id = e.target.id;
+      const href = '#' + id;
+      navItems.forEach(n => n.classList.toggle('active', n.getAttribute('href') === href));
+      bottomNavItems.forEach(n => n.classList.toggle('active', n.getAttribute('href') === href));
+    }
+  });
+}, { rootMargin: '-20% 0px -60% 0px' });
+
+sections.forEach(s => navObserver.observe(s));
+</script>
+
+</body>
+</html>
